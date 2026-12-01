@@ -2,13 +2,14 @@
 
 Dynamic Island và bảng điều khiển cho Windows 10/11, viết bằng C# / WPF (.NET 9). Repo này chứa mã nguồn bản **1.4.2** và các bản build trong mục [Releases](https://github.com/TienDang-VFX/LumenLite-releases/releases).
 
-**Chỉ muốn dùng:** tải [LumenLite.exe](https://github.com/TienDang-VFX/LumenLite-releases/releases/download/v1.4.2/LumenLite.exe), chạy là xong, không cần cài .NET. Dùng kèm [RustDesk](https://github.com/rustdesk/rustdesk/releases/latest) để đổi máy từ xa.
+**Chỉ muốn dùng:** tải [LumenLite.exe](https://github.com/TienDang-VFX/LumenLite-releases/releases/latest/download/LumenLite.exe), chạy là xong, không cần cài .NET. Dùng kèm [RustDesk](https://github.com/rustdesk/rustdesk/releases/latest) để đổi máy từ xa.
 
 ## Tính năng
 
 - **Dynamic Island** ở mép trên màn hình: nhạc đang phát, âm lượng/độ sáng, lưới tiện ích, lịch, hàng máy RustDesk (bấm hiện, bấm lại thu nhỏ), ô Tắt máy/Khởi động lại (bấm hai lần trong 4 giây), chỉ số CPU · RAM hoặc mạng trên viên thu gọn.
 - **AI Agents**: phiên Claude Code và Codex đang chạy hoặc chờ bạn (kể cả trên máy khác qua session-fleet), hạn mức phiên/tuần, chi tiêu quy ra giá API. Bấm phiên để mở thẳng trong app.
 - **Bảng điều khiển** (biểu tượng khay hoặc `Ctrl+Alt+V`): âm thanh từng app, thiết bị (UniKey, màn hình, độ sáng DDC/CI), hệ thống (biểu đồ, cảnh báo), mạng (lưu lượng, đo tốc độ), lưu trữ (dọn dẹp), ứng dụng (thoát, cập nhật winget, gỡ cài đặt, cổng mạng), AI agent, tiện ích, bật/tắt nhanh.
+- **Chuột & bàn phím chung** (Hệ thống → Chuột & bàn phím chung): một bộ chuột/bàn phím cho hai máy cùng mạng LAN, đưa chuột ra mép màn hình là sang máy kia, chữ đã copy đi theo, `Ctrl+Alt+Home` để về. Kết nối mã hóa AES-GCM bằng mã ghép. Dựa trên ý tưởng của Mouse Without Borders (PowerToys, MIT), viết lại riêng cho LumenLite.
 - **Command Bar** (`Ctrl+Alt+Space`), **menu vòng tròn** (giữ chuột giữa hoặc `Ctrl+Alt+R`), **Scratchpad**, làm sạch link khi copy.
 - **Tự cập nhật** từ mục Releases của repo này.
 

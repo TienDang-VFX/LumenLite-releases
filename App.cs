@@ -180,6 +180,18 @@ public sealed class App : Application
         Autostart.Migrate();
         SystemMonitor.Start();
         AgentMonitor.Start();
+        // One mouse and keyboard with another LumenLite machine: say on the Island where the input went.
+        var shareWhere = (false, false);
+        ShareInput.Changed += () =>
+        {
+            var now = (ShareInput.Remote, ShareInput.Controlled);
+            if (now == shareWhere) return;
+            shareWhere = now;
+            _island?.Notify("", ShareInput.Remote ? $"Chuột và bàn phím → {ShareInput.Peer} · Ctrl+Alt+Home để về"
+                : ShareInput.Controlled ? $"{ShareInput.Peer} đang dùng chuột và bàn phím ở đây" : "Chuột và bàn phím đã về máy này", 3);
+        };
+        try { ShareInput.Start(); }
+        catch (Exception ex) { Store.Log("share input did not start: " + ex); }
         // The Notes widget is gone; its text moves into a Scratchpad tab.
         if (!string.IsNullOrWhiteSpace(Store.S.Notes))
         {
@@ -344,7 +356,7 @@ public sealed class App : Application
         var panel = new PanelWindow();
         // Five tabs. Each opens by its own name, and by the names of the screens that were folded into it.
         panel.AddTab("sound", "\uE9E9", "Âm thanh", () => new Joined(panel, ("sound", new SoundPage(panel)), ("devices", new DevicesPage(panel))), "devices");
-        panel.AddTab("system", "\uE9D9", "Hệ thống", () => new Switched(panel, ("system", new SystemPage(panel)), ("network", new NetworkPage(panel)), ("storage", new StoragePage(panel))), "network", "storage");
+        panel.AddTab("system", "\uE9D9", "Hệ thống", () => new Switched(panel, ("system", new SystemPage(panel)), ("network", new NetworkPage(panel)), ("storage", new StoragePage(panel)), ("shareinput", new ShareInputPage(panel))), "network", "storage", "shareinput");
         panel.AddTab("apps", "\uE71D", "Ứng dụng", () => new AppsPage(panel));
         panel.AddTab("agents", "\uE99A", "AI agent", () => new AgentsPage(panel));
         panel.AddTab("tools", "\uE90F", "Tiện ích", () => new Joined(panel,

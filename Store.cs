@@ -61,6 +61,19 @@ public sealed class AppSettings
     /// records do not name their computer yet (plugin older than 0.3.1), or whose RustDesk name differs.
     /// </summary>
     public Dictionary<string, string> RustDeskMachines { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>One mouse and keyboard for this machine and another LumenLite machine (see ShareInput).</summary>
+    public bool ShareInputEnabled { get; set; }
+    /// <summary>The other machine to connect to (name or address); empty when only this side listens.</summary>
+    public string ShareInputPeer { get; set; } = "";
+    /// <summary>Accept the other machine's connection on <see cref="ShareInputPort"/>.</summary>
+    public bool ShareInputListen { get; set; } = true;
+    /// <summary>The edge of this screen that leads to the other machine: Left, Right, Top or Bottom.</summary>
+    public string ShareInputEdge { get; set; } = "Right";
+    /// <summary>The screen (device name, e.g. \\.\DISPLAY2) whose edge leads to the other machine; empty for the whole desktop.</summary>
+    public string ShareInputScreen { get; set; } = "";
+    public int ShareInputPort { get; set; } = ShareInput.DefaultPort;
+    /// <summary>The pairing key, protected with DPAPI for this Windows user.</summary>
+    public string ShareInputKey { get; set; } = "";
     /// <summary>Holding the middle mouse button opens the radial menu.</summary>
     public bool RadialMiddleHold { get; set; } = true;
     /// <summary>Actions on the radial menu, in clockwise order from the top.</summary>
