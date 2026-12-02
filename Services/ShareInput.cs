@@ -490,6 +490,9 @@ internal static class ShareInput
             var along = Along(area, _entryEdge, cur);
             Post(ShareInputCodec.Cross(ShareInputMessage.Leave, _entryEdge, along));
             Log($"input went back to {Peer} at {_entryEdge} {along:0.00}");
+            // Off the edge, so a mouse here that shakes a pixel on the desk does not send the input straight back.
+            var rest = OnEdge(_entryEdge, along, RestInset);
+            Native.SetCursorPos(rest.X, rest.Y);
             SendClipboard();
             SetStatus("Đã nối với " + Peer);
             return;
@@ -568,9 +571,11 @@ internal static class ShareInput
         var msg = message.ToInt32();
         if (!_remote)
         {
+            // The other machine drives this one, yet this machine's own mouse moved or clicked: someone is here.
+            if (_controlled && LocalUse(msg, info.pt)) TakeBack();
             if (msg == Native.WM_MOUSEMOVE && !_controlled && Learned(info.pt))
                 return Native.CallNextHookEx(IntPtr.Zero, code, message, data);  // learned; the next push crosses
-            if (msg == Native.WM_MOUSEMOVE && !_controlled && AtEdge(info.pt, out var along) && !ButtonsDown())
+            if (msg == Native.WM_MOUSEMOVE && !_controlled && AtEdge(info.pt, out var along) && Pushed(info.pt) && !ButtonsDown())
             {
                 GoRemote(along);
                 return (IntPtr)1;
@@ -599,10 +604,16 @@ internal static class ShareInput
 
     private static IntPtr KeyProc(int code, IntPtr message, IntPtr data)
     {
-        if (code < 0 || !_remote) return Native.CallNextHookEx(IntPtr.Zero, code, message, data);
+        if (code < 0 || (!_remote && !_controlled)) return Native.CallNextHookEx(IntPtr.Zero, code, message, data);
         var info = Marshal.PtrToStructure<Native.KBDLLHOOKSTRUCT>(data);
         if ((info.flags & Native.LLKHF_INJECTED) != 0) return Native.CallNextHookEx(IntPtr.Zero, code, message, data);
         var up = (info.flags & Native.LLKHF_UP) != 0;
+        if (!_remote)
+        {
+            // A key typed on this machine's own keyboard while the other machine drives it: someone is here.
+            if (!up) TakeBack();
+            return Native.CallNextHookEx(IntPtr.Zero, code, message, data);
+        }
         var vk = (ushort)info.vkCode;
         // Held-back keys never reach Windows' key state, so Ctrl and Alt are followed here for the way home.
         if (vk is 0x11 or 0xA2 or 0xA3) _ctrl = !up;
@@ -632,6 +643,62 @@ internal static class ShareInput
                         return false;
                     }
         return false;
+    }
+
+    /// <summary>How far inside the edge the pointer rests after the input comes back over it.</summary>
+    private const int RestInset = 24;
+
+    /// <summary>
+    /// A real push through the edge rather than a mouse shaking on the desk: the pointer is a few pixels past the edge,
+    /// or it is pressed against it a second time within 400 ms.
+    /// </summary>
+    private static bool Pushed(Native.POINT p)
+    {
+        var a = Area();
+        var depth = _myEdge switch
+        {
+            ShareInputEdge.Left => a.Left - p.X,
+            ShareInputEdge.Right => p.X - (a.Right - 1),
+            ShareInputEdge.Top => a.Top - p.Y,
+            _ => p.Y - (a.Bottom - 1),
+        };
+        var again = Stopwatch.GetElapsedTime(_lastEdgeHit) < TimeSpan.FromMilliseconds(400);
+        _lastEdgeHit = Stopwatch.GetTimestamp();
+        return depth >= 3 || again;
+    }
+
+    private static long _lastEdgeHit;
+
+    /// <summary>This machine's own mouse used while the other machine drives it: a click, or 12 pixels of movement within half a second.</summary>
+    private static bool LocalUse(int msg, Native.POINT p)
+    {
+        if (msg is Native.WM_LBUTTONDOWN or Native.WM_RBUTTONDOWN or Native.WM_MBUTTONDOWN or Native.WM_XBUTTONDOWN) return true;
+        if (msg != Native.WM_MOUSEMOVE) return false;
+        Native.GetCursorPos(out var cur);
+        if (Stopwatch.GetElapsedTime(_localMoveAt) > TimeSpan.FromMilliseconds(500)) _localMoved = 0;
+        _localMoveAt = Stopwatch.GetTimestamp();
+        _localMoved += Math.Abs(p.X - cur.X) + Math.Abs(p.Y - cur.Y);
+        return _localMoved >= 12;
+    }
+
+    private static long _localMoveAt;
+    private static int _localMoved;
+
+    /// <summary>
+    /// The person is at this machine: it stops taking the other machine's input, and the other machine gets its own
+    /// input back, as if the pointer had crossed back.
+    /// </summary>
+    private static void TakeBack()
+    {
+        if (!_controlled) return;
+        _controlled = false;
+        _localMoved = 0;
+        ReleaseInjected();
+        Native.GetCursorPos(out var cur);
+        var along = Along(Area(), _entryEdge, cur);
+        Post(ShareInputCodec.Cross(ShareInputMessage.Leave, _entryEdge, along));
+        Log($"this machine's own mouse or keyboard was used: took the input back from {Peer}");
+        SetStatus("Đã nối với " + Peer);
     }
 
     private static long _lastMiss;
@@ -730,7 +797,7 @@ internal static class ShareInput
         if (forced) Post(ShareInputCodec.Simple(ShareInputMessage.ReleaseAll));
         if (along is { } a)
         {
-            var p = OnEdge(_myEdge, a, 3);
+            var p = OnEdge(_myEdge, a, RestInset);
             Native.SetCursorPos(p.X, p.Y);
         }
         SetStatus(_link?.Ready == true ? "Đã nối với " + Peer : "Mất kết nối với " + Peer);
